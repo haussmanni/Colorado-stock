@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Colorado Stock</title>
+<style>
+:root{--bg:#f3f6fa;--card:#fff;--ink:#172033;--muted:#64748b;--blue:#2457d6;--line:#e2e8f0;--red:#dc2626;--orange:#d97706;--green:#15803d}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#14264b;color:white;padding:18px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:20px;margin:0}header p{margin:4px 0 0;color:#cbd5e1;font-size:12px}
+main{max-width:1100px;margin:auto;padding:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-bottom:16px}
+.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px}
+.stat .label{color:var(--muted);font-size:12px}.stat .value{font-size:22px;font-weight:750;margin-top:6px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+nav button,.btn{border:0;border-radius:9px;padding:10px 13px;font-weight:650;cursor:pointer;background:#e5eaf5;color:#24324c}
+nav button.active,.btn.primary{background:var(--blue);color:white}.btn.danger{background:#fee2e2;color:#991b1b}.btn.small{padding:6px 9px;font-size:12px}
+.panel h2{font-size:17px;margin:0 0 12px}.panel{margin-bottom:14px}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:white;color:var(--ink);font:inherit}
+form .actions{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);font-weight:650;background:#f8fafc}
+.tablewrap{overflow:auto} .pill{display:inline-block;padding:4px 8px;border-radius:99px;font-size:11px;font-weight:700}
+.pill.ok{background:#dcfce7;color:#166534}.pill.low{background:#ffedd5;color:#9a3412}.pill.zero{background:#fee2e2;color:#991b1b}
+.notice{font-size:13px;color:var(--muted);line-height:1.5}.empty{padding:20px;text-align:center;color:var(--muted)}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#14264b;color:white;padding:10px 15px;border-radius:10px;display:none;z-index:5}
+@media(max-width:500px){main{padding:10px}.stat .value{font-size:18px}header{padding:15px}}
+</style>
+</head>
+<body>
+<header><div><h1>📦 Colorado Stock</h1><p>Gestion des marchandises • Ariary (Ar)</p></div><button class="btn" onclick="exportCSV()">Exporter CSV</button></header>
+<main>
+<section class="stats">
+<div class="stat"><div class="label">Produits référencés</div><div class="value" id="count">0</div></div>
+<div class="stat"><div class="label">Valeur du stock (au coût d'achat)</div><div class="value" id="stockValue">0 Ar</div></div>
+<div class="stat"><div class="label">Ventes enregistrées</div><div class="value" id="salesValue">0 Ar</div></div>
+<div class="stat"><div class="label">Marge brute estimée</div><div class="value" id="marginValue">0 Ar</div></div>
+<div class="stat"><div class="label">Alertes de stock</div><div class="value" id="alertCount">0</div></div>
+</section>
+<nav id="tabs">
+<button class="active" data-tab="products">Marchandises</button><button data-tab="entry">Entrée de stock</button><button data-tab="sale">Enregistrer une vente</button><button data-tab="movement">Sortie / perte</button><button data-tab="history">Historique</button><button data-tab="alerts">Alertes</button>
+</nav>
+<section id="products" class="tab">
+<div class="panel"><h2>Ajouter une marchandise</h2>
+<form id="productForm"><div class="formgrid">
+<div><label>Nom du produit *</label><input id="pname" required placeholder="Ex. Cristal"></div>
+<div><label>Catégorie</label><input id="pcat" placeholder="Boisson, cuisine…"></div>
+<div><label>Unité *</label><select id="punit"><option>bouteille</option><option>pièce</option><option>kg</option><option>g</option><option>litre</option><option>carton</option><option>sac</option><option>paquet</option></select></div>
+<div><label>Prix d'achat unitaire (Ar) *</label><input id="pcost" type="number" min="0" step="1" required></div>
+<div><label>Prix de vente unitaire (Ar)</label><input id="psell" type="number" min="0" step="1" value="0"></div>
+<div><label>Seuil d'alerte (quantité) *</label><input id="pthreshold" type="number" min="0" step="0.01" value="5" required></div>
+<div><label>Stock initial (quantité)</label><input id="pinitial" type="number" min="0" step="0.01" value="0"></div>
+</div><div class="actions"><button class="btn primary" type="submit">Ajouter le produit</button></div></form></div>
+<div class="panel"><h2>Inventaire</h2><div class="tablewrap"><table><thead><tr><th>Produit</th><th>Catégorie</th><th>Stock</th><th>Prix achat</th><th>Prix vente</th><th>Valeur stock</th><th>État</th><th></th></tr></thead><tbody id="productRows"></tbody></table></div><div id="productEmpty" class="empty">Aucun produit enregistré. Ajoute ta première marchandise.</div></div>
+</section>
+<section id="entry" class="tab" hidden><div class="panel"><h2>Réception / entrée de stock</h2><form id="entryForm"><div class="formgrid"><div><label>Produit</label><select id="entryProduct" required></select></div><div><label>Quantité reçue</label><input id="entryQty" type="number" min="0.01" step="0.01" required></div><div><label>Prix d'achat unitaire (Ar) — facultatif</label><input id="entryCost" type="number" min="0" step="1" placeholder="Laisser vide pour garder le prix actuel"></div><div><label>Fournisseur / note</label><input id="entryNote" placeholder="Nom fournisseur"></div></div><div class="actions"><button class="btn primary">Valider l'entrée</button></div></form></div></section>
+<section id="sale" class="tab" hidden><div class="panel"><h2>Enregistrer une vente</h2><form id="saleForm"><div class="formgrid"><div><label>Produit</label><select id="saleProduct" required></select></div><div><label>Quantité vendue</label><input id="saleQty" type="number" min="0.01" step="0.01" required></div><div><label>Prix de vente unitaire (Ar)</label><input id="salePrice" type="number" min="0" step="1" required></div><div><label>Mode de paiement</label><select id="salePay"><option>Espèces</option><option>MVola</option><option>Carte bancaire</option><option>Crédit</option><option>Autre</option></select></div></div><div class="actions"><button class="btn primary">Valider la vente</button></div></form><p class="notice">La vente déduit la quantité du stock. Le chiffre d'affaires et la marge brute estimée sont actualisés.</p></div></section>
+<section id="movement" class="tab" hidden><div class="panel"><h2>Sortie hors vente (consommation, casse, perte)</h2><form id="outForm"><div class="formgrid"><div><label>Produit</label><select id="outProduct" required></select></div><div><label>Quantité sortie</label><input id="outQty" type="number" min="0.01" step="0.01" required></div><div><label>Motif</label><select id="outReason"><option>Consommation interne</option><option>Casse</option><option>Perte</option><option>Offert</option><option>Autre</option></select></div><div><label>Note</label><input id="outNote"></div></div><div class="actions"><button class="btn primary">Valider la sortie</button></div></form></div></section>
+<section id="history" class="tab" hidden><div class="panel"><h2>Historique des opérations</h2><div class="tablewrap"><table><thead><tr><th>Date</th><th>Produit</th><th>Type</th><th>Quantité</th><th>Prix unitaire</th><th>Total</th><th>Note</th></tr></thead><tbody id="historyRows"></tbody></table></div><div id="historyEmpty" class="empty">Aucune opération enregistrée.</div></div></section>
+<section id="alerts" class="tab" hidden><div class="panel"><h2>Alertes de stock</h2><div class="tablewrap"><table><thead><tr><th>Produit</th><th>Stock actuel</th><th>Seuil</th><th>État</th></tr></thead><tbody id="alertRows"></tbody></table></div><div id="alertEmpty" class="empty">Aucune alerte. Tous les stocks sont au-dessus du seuil.</div></div></section>
+<p class="notice">Prototype local : les données restent enregistrées dans ce navigateur sur cet appareil. Pense à exporter régulièrement un CSV. Ce prototype ne synchronise pas encore les données entre plusieurs téléphones.</p>
+</main><div id="toast"></div>
+<script>
+const KEY='coloradoStockV1';
+let state=JSON.parse(localStorage.getItem(KEY)||'{"products":[],"history":[],"salesTotal":0,"marginTotal":0}');
+const fmt=n=>Number(n||0).toLocaleString('fr-FR',{maximumFractionDigits:2})+' Ar';
+const qtyfmt=n=>Number(n||0).toLocaleString('fr-FR',{maximumFractionDigits:2});
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(state));render()};
+function toast(s){let el=document.getElementById('toast');el.textContent=s;el.style.display='block';setTimeout(()=>el.style.display='none',2500)}
+function getp(id){return state.products.find(p=>p.id===id)}
+function status(p){return p.stock<=0?['Zéro','zero']:p.stock<=p.threshold?['Stock faible','low']:['En stock','ok']}
+function render(){
+ document.getElementById('count').textContent=state.products.length;
+ document.getElementById('stockValue').textContent=fmt(state.products.reduce((s,p)=>s+p.stock*p.cost,0));
+ document.getElementById('salesValue').textContent=fmt(state.salesTotal);
+ document.getElementById('marginValue').textContent=fmt(state.marginTotal);
+ document.getElementById('alertCount').textContent=state.products.filter(p=>p.stock<=p.threshold).length;
+ const rows=document.getElementById('productRows');rows.innerHTML='';
+ state.products.forEach(p=>{let st=status(p);let tr=document.createElement('tr');tr.innerHTML=`<td><b>${esc(p.name)}</b><br><small>${esc(p.unit)}</small></td><td>${esc(p.category||'—')}</td><td>${qtyfmt(p.stock)}</td><td>${fmt(p.cost)}</td><td>${fmt(p.sell)}</td><td>${fmt(p.stock*p.cost)}</td><td><span class="pill ${st[1]}">${st[0]}</span></td><td><button class="btn danger small" onclick="deleteProduct('${p.id}')">Supprimer</button></td>`;rows.appendChild(tr)});
+ document.getElementById('productEmpty').style.display=state.products.length?'none':'block';
+ ['entryProduct','saleProduct','outProduct'].forEach(id=>{let sel=document.getElementById(id),prev=sel.value;sel.innerHTML=state.products.map(p=>`<option value="${p.id}">${esc(p.name)} — stock ${qtyfmt(p.stock)} ${esc(p.unit)}</option>`).join('');if(getp(prev))sel.value=prev});
+ document.getElementById('salePrice').value=getp(document.getElementById('saleProduct').value)?.sell||0;
+ let hr=document.getElementById('historyRows');hr.innerHTML='';[...state.history].reverse().forEach(h=>{let tr=document.createElement('tr');tr.innerHTML=`<td>${esc(h.date)}</td><td>${esc(h.product)}</td><td>${esc(h.type)}</td><td>${qtyfmt(h.qty)}</td><td>${fmt(h.price)}</td><td>${fmt(h.total)}</td><td>${esc(h.note||'—')}</td>`;hr.appendChild(tr)});document.getElementById('historyEmpty').style.display=state.history.length?'none':'block';
+ let ar=document.getElementById('alertRows');ar.innerHTML='';state.products.filter(p=>p.stock<=p.threshold).forEach(p=>{let st=status(p),tr=document.createElement('tr');tr.innerHTML=`<td>${esc(p.name)}</td><td>${qtyfmt(p.stock)} ${esc(p.unit)}</td><td>${qtyfmt(p.threshold)}</td><td><span class="pill ${st[1]}">${st[0]}</span></td>`;ar.appendChild(tr)});document.getElementById('alertEmpty').style.display=state.products.some(p=>p.stock<=p.threshold)?'none':'block';
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.hidden=x.id!==b.dataset.tab)}));
+document.getElementById('productForm').addEventListener('submit',e=>{e.preventDefault();let name=document.getElementById('pname').value.trim();if(state.products.some(p=>p.name.toLowerCase()===name.toLowerCase()))return toast('Ce produit existe déjà.');let p={id:crypto.randomUUID(),name,category:document.getElementById('pcat').value.trim(),unit:document.getElementById('punit').value,cost:+document.getElementById('pcost').value,sell:+document.getElementById('psell').value,threshold:+document.getElementById('pthreshold').value,stock:+document.getElementById('pinitial').value};state.products.push(p);if(p.stock>0)state.history.push({date:new Date().toLocaleString('fr-FR'),product:p.name,type:'Stock initial',qty:p.stock,price:p.cost,total:p.stock*p.cost,note:''});e.target.reset();document.getElementById('psell').value=0;document.getElementById('pthreshold').value=5;document.getElementById('pinitial').value=0;save();toast('Produit ajouté.')});
+document.getElementById('entryForm').addEventListener('submit',e=>{e.preventDefault();let p=getp(document.getElementById('entryProduct').value),q=+document.getElementById('entryQty').value;if(!p)return toast('Ajoute d’abord un produit.');if(q<=0)return;if(document.getElementById('entryCost').value!==''){let newcost=+document.getElementById('entryCost').value;p.cost=p.stock+q>0?(p.stock*p.cost+q*newcost)/(p.stock+q):newcost}let price=p.cost,total=q*price;p.stock+=q;state.history.push({date:new Date().toLocaleString('fr-FR'),product:p.name,type:'Entrée',qty:q,price,total,note:document.getElementById('entryNote').value});e.target.reset();save();toast('Entrée de stock enregistrée.')});
+document.getElementById('saleProduct').addEventListener('change',()=>document.getElementById('salePrice').value=getp(document.getElementById('saleProduct').value)?.sell||0);
+document.getElementById('saleForm').addEventListener('submit',e=>{e.preventDefault();let p=getp(document.getElementById('saleProduct').value),q=+document.getElementById('saleQty').value,price=+document.getElementById('salePrice').value;if(!p)return toast('Ajoute d’abord un produit.');if(q<=0||q>p.stock)return toast('Quantité invalide : stock disponible '+qtyfmt(p.stock));let total=q*price,margin=q*(price-p.cost);p.stock-=q;state.salesTotal+=total;state.marginTotal+=margin;state.history.push({date:new Date().toLocaleString('fr-FR'),product:p.name,type:'Vente ('+document.getElementById('salePay').value+')',qty:-q,price,total,note:'Marge estimée : '+fmt(margin)});e.target.reset();save();toast('Vente enregistrée.')});
+document.getElementById('outForm').addEventListener('submit',e=>{e.preventDefault();let p=getp(document.getElementById('outProduct').value),q=+document.getElementById('outQty').value;if(!p)return toast('Ajoute d’abord un produit.');if(q<=0||q>p.stock)return toast('Quantité invalide : stock disponible '+qtyfmt(p.stock));p.stock-=q;state.history.push({date:new Date().toLocaleString('fr-FR'),product:p.name,type:'Sortie — '+document.getElementById('outReason').value,qty:-q,price:p.cost,total:q*p.cost,note:document.getElementById('outNote').value});e.target.reset();save();toast('Sortie enregistrée.')});
+function deleteProduct(id){if(!confirm('Supprimer ce produit ? Son historique restera présent.'))return;state.products=state.products.filter(p=>p.id!==id);save();toast('Produit supprimé.')}
+function exportCSV(){let lines=[['Produit','Catégorie','Unité','Stock','Prix achat unitaire Ar','Prix vente unitaire Ar','Seuil','Valeur stock Ar'],...state.products.map(p=>[p.name,p.category,p.unit,p.stock,p.cost,p.sell,p.threshold,p.stock*p.cost])];let csv='\ufeff'+lines.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\r\n');let blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='inventaire-colorado.csv';a.click();URL.revokeObjectURL(url)}
+render();
+</script>
+</body></html>
